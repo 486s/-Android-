@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="#FFFFFF"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="16dp"
+    android:paddingEnd="16dp"
+    android:paddingTop="24dp"
+    android:paddingBottom="12dp"
+    android:elevation="2dp">
+
+    <!-- 左侧菜单按钮：保留原有样式 -->
+    <ImageView
+        android:id="@+id/iv_menu"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:src="@drawable/ic_menu_visible"
+        android:scaleType="centerInside"
+        android:layout_marginEnd="16dp"/>
+
+    <!-- 豆包标题：保留原有样式 -->
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="健康助手"
+        android:textColor="#333333"
+        android:textSize="18sp"
+        android:textStyle="bold"
+        android:singleLine="true"
+        android:minWidth="40dp"
+        android:gravity="center"/>
+
+    <!-- 占位撑满，右侧按钮自动靠右 -->
+    <View
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_weight="1"/>
+
+    <!-- ========== 替换：搜索按钮 → 创建新会话按钮 ========== -->
+    <ImageView
+        android:id="@+id/iv_new_chat"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:src="@android:drawable/ic_menu_add"
+        android:scaleType="centerInside"
+        android:layout_marginStart="16dp"
+        android:clickable="true"
+        android:focusable="true"/>
+
+</LinearLayout>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 主色调：豆包蓝 -->
+    <color name="colorPrimary">#165DFF</color>
+    <!-- 辅助色：浅蓝（选中态背景） -->
+    <color name="colorLightBlue">#E8F4F8</color>
+    <!-- 背景色：浅灰 -->
+    <color name="colorF8F9FA">#F8F9FA</color>
+    <!-- 文字色：深灰/中灰/浅灰 -->
+    <color name="color333333">#333333</color>
+    <color name="color666666">#666666</color>
+    <color name="color999999">#999999</color>
+    <!-- 分割线色 -->
+    <color name="colorE5E6EB">#E5E6EB</color>
+    <!-- 白色/黑色 -->
+    <color name="white">#FFFFFF</color>
+    <color name="black">#000000</color>
+</resources>

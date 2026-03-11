@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 根布局：ConstraintLayout 控制整体约束 -->
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#F8F8F8"
+    tools:context=".ui.chat.ChatActivity">
+
+    <!-- 顶部导航栏：include引入独立布局 -->
+    <include
+        android:id="@+id/top_bar"
+        layout="@layout/top_bar_layout"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <!-- 核心抽屉布局：DrawerLayout 严格使用match_parent，符合规范 -->
+    <androidx.drawerlayout.widget.DrawerLayout
+        android:id="@+id/drawer_layout"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/top_bar">
+
+        <!-- 抽屉主内容区：聊天区（全屏展示） -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:padding="0dp">
+
+            <!-- 聊天内容展示区：使用 RecyclerView 替换原有 ScrollView -->
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rv_chat"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:background="#F2F2F2"
+                android:clipToPadding="false"
+                android:paddingTop="20dp"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="16dp"
+                android:scrollbars="vertical" />
+
+            <!-- 底部输入区域：输入框+发送按钮 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_margin="16dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:weightSum="1">
+
+                <!-- 输入框：带圆角边框，支持多行输入，绑定ID et_input -->
+                <EditText
+                    android:id="@+id/et_input"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_marginEnd="8dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_input_edittext"
+                    android:hint="请输入消息..."
+                    android:imeOptions="actionSend"
+                    android:maxLines="3"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:singleLine="false"
+                    android:textColor="#333333"
+                    android:textSize="16sp" />
+
+                <!-- 发送按钮：带圆角+按压效果，绑定ID btn_send -->
+                <Button
+                    android:id="@+id/btn_send"
+                    android:layout_width="80dp"
+                    android:layout_height="48dp"
+                    android:background="@drawable/bg_send_button"
+                    android:text="发送"
+                    android:textColor="#FFFFFF"
+                    android:textSize="16sp" />
+
+            </LinearLayout>
+
+        </LinearLayout>
+
+        <!-- 左侧抽屉侧边栏：include引入独立布局，layout_gravity="start" 符合规范 -->
+        <include
+            layout="@layout/left_sidebar_layout"
+            android:layout_width="280dp"
+            android:layout_height="match_parent"
+            android:layout_gravity="start" />
+
+    </androidx.drawerlayout.widget.DrawerLayout>
+
+</androidx.constraintlayout.widget.ConstraintLayout>
