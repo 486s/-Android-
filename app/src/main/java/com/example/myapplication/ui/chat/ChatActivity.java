@@ -18,6 +18,7 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
@@ -25,6 +26,7 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.core.view.GravityCompat;
 import androidx.appcompat.app.AlertDialog;
 import androidx.drawerlayout.widget.DrawerLayout;
+import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -37,6 +39,8 @@ import com.example.myapplication.model.local.entity.ChatMessage;
 import com.example.myapplication.model.local.entity.UserEntity;
 import com.example.myapplication.model.repository.UserRepository;
 import com.example.myapplication.ui.login.LoginActivity;
+import com.example.myapplication.util.ModelSmartMatcher;
+import com.example.myapplication.util.RAGConfigUtil;
 import com.example.myapplication.viewModel.ChatViewModel;
 
 import java.util.ArrayList;
@@ -68,8 +72,15 @@ public class ChatActivity extends BaseActivity {
     private LinearLayout llLogout;
     // 新增：用户名显示控件
     private TextView tvUsername;
+    // 在ChatActivity的成员变量区新增
+    private LinearLayout llRagSwitch;    // RAG开关项布局
+    private Switch swRagMode;            // RAG开关控件
     // ========== 修正1：将historyLauncher移到类成员变量区域 ==========
     private ActivityResultLauncher<Intent> historyLauncher;
+
+    // ========== 新增：自动切换相关 ==========
+    private Observer<Boolean> autoSwitchObserver; // 自动切换状态观察器
+    private int currentModelIndex = 1; // 默认日常顾问
 
     @Override
     protected int getLayoutId() {
@@ -166,6 +177,27 @@ public class ChatActivity extends BaseActivity {
         } else {
             tvUsername.setText("默认账号"); // 兜底显示
         }
+
+        // 新增：初始化RAG开关控件
+        llRagSwitch = findViewById(R.id.ll_rag_switch);
+        swRagMode = findViewById(R.id.sw_rag_mode);
+
+        // 设置开关初始状态（从配置工具读取）
+        swRagMode.setChecked(RAGConfigUtil.isRAGEnable());
+
+        // 开关切换监听
+        swRagMode.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            // 保存开关状态
+            RAGConfigUtil.setRAGEnable(isChecked);
+            // 给用户反馈
+            String tip = isChecked ? "已开启RAG增强模式" : "已关闭RAG增强模式";
+            Toast.makeText(ChatActivity.this, tip, Toast.LENGTH_SHORT).show();
+        });
+
+        // 可选：点击开关项布局也能切换状态
+        llRagSwitch.setOnClickListener(v -> {
+            swRagMode.setChecked(!swRagMode.isChecked());
+        });
     }
 
     @Override
@@ -195,6 +227,11 @@ public class ChatActivity extends BaseActivity {
             chatAdapter.setMessages(messages);
             if (!messages.isEmpty()) {
                 rvChat.scrollToPosition(messages.size() - 1);
+                // ========== 新增：更新当前模型索引 ==========
+                ChatMessage lastMsg = messages.get(messages.size() - 1);
+                if (lastMsg.getType() == ChatMessage.TYPE_ROBOT) {
+                    currentModelIndex = lastMsg.getModelType();
+                }
             }
 
             // 重新设置点击监听器
@@ -224,6 +261,13 @@ public class ChatActivity extends BaseActivity {
                 Toast.makeText(this, e.getMessage(), Toast.LENGTH_SHORT).show();
             }
         });
+
+        // ========== 新增：观察自动切换状态 ==========
+        autoSwitchObserver = isEnabled -> {
+            String tip = isEnabled ? "自动切换已开启" : "自动切换已禁用（手动锁定）";
+            Toast.makeText(ChatActivity.this, tip, Toast.LENGTH_SHORT).show();
+        };
+        viewModel.getAutoSwitchEnabled().observe(this, autoSwitchObserver);
     }
 
     @Override
@@ -279,6 +323,15 @@ public class ChatActivity extends BaseActivity {
         }
     }
 
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        // ========== 新增：移除自动切换状态观察器，防止内存泄漏 ==========
+        if (autoSwitchObserver != null && viewModel != null) {
+            viewModel.getAutoSwitchEnabled().removeObserver(autoSwitchObserver);
+        }
+    }
+
     private void showLongClickDialog(ChatMessage message) {
         String[] options = {message.isCollected() ? "取消收藏" : "收藏消息", "删除消息"};
         new AlertDialog.Builder(this)
@@ -294,14 +347,39 @@ public class ChatActivity extends BaseActivity {
                 .show();
     }
 
+    // ========== 核心修改：优化模型选择对话框，支持自动/手动切换 ==========
     private void showModelSelectionDialog() {
-        String[] models = {"心理顾问", "日常顾问 (通义千问)", "疾病顾问"};
+        // 获取当前自动切换状态
+        final Boolean isAutoEnabled = viewModel.getAutoSwitchEnabled().getValue();
+        boolean finalIsAutoEnabled = (isAutoEnabled != null) ? isAutoEnabled : true;
+
+        // 构建对话框选项（新增自动切换开关）
+        String autoSwitchText = isAutoEnabled ? "禁用自动切换" : "恢复自动切换";
+        String[] models = {
+                "心理顾问",
+                "日常顾问 (通义千问)",
+                "疾病顾问",
+                autoSwitchText
+        };
+
         new AlertDialog.Builder(this)
                 .setTitle("切换模型")
                 .setItems(models, (dialog, which) -> {
-                    viewModel.setModelType(which);
-                    Toast.makeText(this, "已切换为：" + models[which], Toast.LENGTH_SHORT).show();
-                    // 刷新侧边栏或其他UI状态
+                    if (which < 3) {
+                        // 手动切换模型（会自动锁定，禁用自动切换）
+                        viewModel.setModelType(which);
+                        currentModelIndex = which;
+                        Toast.makeText(this, "已切换为：" + models[which], Toast.LENGTH_SHORT).show();
+                    } else {
+                        // 切换自动开关状态
+                        if (isAutoEnabled) {
+                            // 禁用自动切换（ViewModel已处理锁定）
+                            Toast.makeText(this, "已禁用自动切换，将使用当前模型", Toast.LENGTH_SHORT).show();
+                        } else {
+                            // 恢复自动切换
+                            viewModel.restoreAutoSwitch();
+                        }
+                    }
                     drawerLayout.closeDrawers();
                 })
                 .show();
@@ -319,7 +397,7 @@ public class ChatActivity extends BaseActivity {
             imm.hideSoftInputFromWindow(etInput.getWindowToken(), 0);
         }
 
-        // 委托给ViewModel处理业务逻辑
+        // 委托给ViewModel处理业务逻辑（自动切换逻辑已在ViewModel中实现）
         viewModel.sendMessage(content);
 
         // View层只负责UI状态重置
